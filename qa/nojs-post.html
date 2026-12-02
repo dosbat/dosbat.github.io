@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>定位 TCP 重传：从现象到验证 · dosbat 工程笔记</title>
+<meta name="description" content="从环境、现象到验证，保留可以复用的工程经验。">
+<link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/dosbat.css">
+
+
+
+<meta name="generator" content="Hexo 7.3.0"></head><body data-search-enabled="true" data-search-version="51f5c0ccaa1a954aedb7" data-search-timeout="10000" data-search-limit="50" data-search-cache="true" data-search-cache-hours="24" data-search-cache-max="2000000" data-search-url="/search.json"><a class="skip" href="#main">跳到正文</a><header class="top glass">
+  <div class="wrap bar">
+    <a class="brand flex" href="/" aria-label="dosbat 首页"><span><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 5 6-5 6m8 0h6"/></svg></b>dosbat<span class="brand-dot">.</span></span></a>
+    <nav class="nav" aria-label="主导航">
+      
+        <a href="/articles/">文章</a>
+        
+          <details id="category-menu"><summary class="flex">分类 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="drop glass" id="category-options">
+              <a class="nav-link" href="/categories/%E5%BC%80%E5%8F%91/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5-6 7 6 7m8-14 6 7-6 7m-3-17-2 20"/></svg>开发<span class="mono muted small" style="margin-left:auto">2</span></a><a class="nav-link" href="/categories/%E7%BD%91%E7%BB%9C/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg>网络<span class="mono muted small" style="margin-left:auto">3</span></a><a class="nav-link" href="/categories/%E8%BF%90%E7%BB%B4/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.1m0 11h.1M16 6.5h2m-2 11h2"/></svg>运维<span class="mono muted small" style="margin-left:auto">4</span></a><a class="nav-link" href="/categories/%E7%94%B5%E6%B0%94/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 2-10 12h7l-1 8 10-12h-7Z"/></svg>电气<span class="mono muted small" style="margin-left:auto">1</span></a>
+              <a class="nav-link" href="/categories/">全部分类</a>
+            </div>
+          </details>
+        
+      
+        <a href="/docs/">文档</a>
+        
+      
+        <a href="/series/">专题</a>
+        
+      
+        <a href="/archives/">归档</a>
+        
+      
+        <a href="/about/">关于</a>
+        
+      
+    </nav>
+    <div class="tools">
+      <button class="search-trigger js-only" data-search aria-label="搜索文章与文档"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>搜索文章、文档…</span><kbd>Ctrl K</kbd></button>
+      <button class="icon-btn js-only" id="theme-toggle" aria-label="切换深色模式"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13A8 8 0 0 1 11 4 8 8 0 1 0 20 13Z"/></svg></button>
+      <button class="icon-btn mobile-only js-only" id="menu-toggle" aria-label="打开导航" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+  <div class="drop glass mobile-menu" id="mobile-menu" hidden>
+    <a class="result" href="/articles/">文章</a><a class="result" href="/docs/">文档</a><a class="result" href="/series/">专题</a><a class="result" href="/archives/">归档</a><a class="result" href="/about/">关于</a>
+    <a class="result" href="/categories/">分类</a>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1"><div class="crumb"><a href="/" aria-label="首页"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v12h14V9M9 21v-8h6v8"/></svg></a><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span>文章</span></div><div class="reading"><aside class="toc"><h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></svg>本文目录</h3><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E8%B1%A1%E4%B8%8E%E7%8E%AF%E5%A2%83"><span class="toc-text">现象与环境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%92%E6%9F%A5%E8%BF%87%E7%A8%8B"><span class="toc-text">排查过程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AA%E8%AF%BB%E6%A3%80%E6%9F%A5"><span class="toc-text">只读检查</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E6%9E%9C%E4%B8%8E%E5%A4%8D%E7%9B%98"><span class="toc-text">结果与复盘</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%95%BF%E4%BB%A3%E7%A0%81%E4%B8%8E%E5%AE%BD%E8%A1%A8%E6%A0%BC"><span class="toc-text">长代码与宽表格</span></a></li></ol></aside><article class="paper"><p class="eyebrow">DOSBAT / NOTES</p><h1>定位 TCP 重传：从现象到验证</h1><div class="row-meta"><span class="flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6V4h7l2 3h9v13H3V6Z"/></svg><span>网络</span></span><span class="flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg><time datetime="2026-12-02T01:00:00.000Z">2026-12-02</time></span><span class="flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>7 分钟阅读</span></div>
+<p class="lead">从环境、现象到验证，保留可以复用的工程经验。</p><div class="prose" data-prose><h2 id="现象与环境"><a href="#现象与环境" class="headerlink" title="现象与环境"></a>现象与环境</h2><p>这篇文章由真实 Markdown 生成。检查环境与影响范围，记录问题出现的时间。</p>
+<h2 id="排查过程"><a href="#排查过程" class="headerlink" title="排查过程"></a>排查过程</h2><ol>
+<li>观察现象。</li>
+<li>收集证据。</li>
+<li>验证假设。</li>
+</ol>
+<h3 id="只读检查"><a href="#只读检查" class="headerlink" title="只读检查"></a>只读检查</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">date</span> -Is</span><br><span class="line"><span class="built_in">uname</span> -a</span><br></pre></td></tr></table></figure>
+
+<h2 id="结果与复盘"><a href="#结果与复盘" class="headerlink" title="结果与复盘"></a>结果与复盘</h2><table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>环境</td>
+<td>已确认</td>
+</tr>
+<tr>
+<td>证据</td>
+<td>已记录</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>示例内容用于主题验证。</p>
+</blockquote>
+<h2 id="长代码与宽表格"><a href="#长代码与宽表格" class="headerlink" title="长代码与宽表格"></a>长代码与宽表格</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br></pre></td><td class="code"><pre><span class="line">line-0 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span><br><span class="line">line-1 日志内容</span><br><span class="line">line-2 日志内容</span><br><span class="line">line-3 日志内容</span><br><span class="line">line-4 日志内容</span><br><span class="line">line-5 日志内容</span><br><span class="line">line-6 日志内容</span><br><span class="line">line-7 日志内容</span><br><span class="line">line-8 日志内容</span><br><span class="line">line-9 日志内容</span><br><span class="line">line-10 日志内容</span><br><span class="line">line-11 日志内容</span><br><span class="line">line-12 日志内容</span><br><span class="line">line-13 日志内容</span><br><span class="line">line-14 日志内容</span><br><span class="line">line-15 日志内容</span><br><span class="line">line-16 日志内容</span><br><span class="line">line-17 日志内容</span><br><span class="line">line-18 日志内容</span><br><span class="line">line-19 日志内容</span><br><span class="line">line-20 日志内容</span><br><span class="line">line-21 日志内容</span><br><span class="line">line-22 日志内容</span><br><span class="line">line-23 日志内容</span><br><span class="line">line-24 日志内容</span><br><span class="line">line-25 日志内容</span><br><span class="line">line-26 日志内容</span><br><span class="line">line-27 日志内容</span><br><span class="line">line-28 日志内容</span><br><span class="line">line-29 日志内容</span><br><span class="line">line-30 日志内容</span><br><span class="line">line-31 日志内容</span><br><span class="line">line-32 日志内容</span><br><span class="line">line-33 日志内容</span><br><span class="line">line-34 日志内容</span><br><span class="line">line-35 日志内容</span><br><span class="line">line-36 日志内容</span><br><span class="line">line-37 日志内容</span><br><span class="line">line-38 日志内容</span><br><span class="line">line-39 日志内容</span><br><span class="line">line-40 日志内容</span><br><span class="line">line-41 日志内容</span><br><span class="line">line-42 日志内容</span><br><span class="line">line-43 日志内容</span><br><span class="line">line-44 日志内容</span><br><span class="line">line-45 日志内容</span><br><span class="line">line-46 日志内容</span><br><span class="line">line-47 日志内容</span><br><span class="line">line-48 日志内容</span><br><span class="line">line-49 日志内容</span><br><span class="line">line-50 日志内容</span><br><span class="line">line-51 日志内容</span><br><span class="line">line-52 日志内容</span><br><span class="line">line-53 日志内容</span><br><span class="line">line-54 日志内容</span><br><span class="line">line-55 日志内容</span><br><span class="line">line-56 日志内容</span><br><span class="line">line-57 日志内容</span><br><span class="line">line-58 日志内容</span><br><span class="line">line-59 日志内容</span><br><span class="line">line-60 日志内容</span><br><span class="line">line-61 日志内容</span><br><span class="line">line-62 日志内容</span><br><span class="line">line-63 日志内容</span><br><span class="line">line-64 日志内容</span><br><span class="line">line-65 日志内容</span><br><span class="line">line-66 日志内容</span><br><span class="line">line-67 日志内容</span><br><span class="line">line-68 日志内容</span><br><span class="line">line-69 日志内容</span><br><span class="line">line-70 日志内容</span><br><span class="line">line-71 日志内容</span><br><span class="line">line-72 日志内容</span><br><span class="line">line-73 日志内容</span><br><span class="line">line-74 日志内容</span><br><span class="line">line-75 日志内容</span><br><span class="line">line-76 日志内容</span><br><span class="line">line-77 日志内容</span><br><span class="line">line-78 日志内容</span><br><span class="line">line-79 日志内容</span><br><span class="line">line-80 日志内容</span><br><span class="line">line-81 日志内容</span><br><span class="line">line-82 日志内容</span><br><span class="line">line-83 日志内容</span><br><span class="line">line-84 日志内容</span><br><span class="line">line-85 日志内容</span><br><span class="line">line-86 日志内容</span><br><span class="line">line-87 日志内容</span><br><span class="line">line-88 日志内容</span><br><span class="line">line-89 日志内容</span><br><span class="line">line-90 日志内容</span><br><span class="line">line-91 日志内容</span><br><span class="line">line-92 日志内容</span><br><span class="line">line-93 日志内容</span><br><span class="line">line-94 日志内容</span><br><span class="line">line-95 日志内容</span><br><span class="line">line-96 日志内容</span><br><span class="line">line-97 日志内容</span><br><span class="line">line-98 日志内容</span><br><span class="line">line-99 日志内容</span><br><span class="line">line-100 日志内容</span><br><span class="line">line-101 日志内容</span><br><span class="line">line-102 日志内容</span><br><span class="line">line-103 日志内容</span><br><span class="line">line-104 日志内容</span><br><span class="line">line-105 日志内容</span><br><span class="line">line-106 日志内容</span><br><span class="line">line-107 日志内容</span><br><span class="line">line-108 日志内容</span><br><span class="line">line-109 日志内容</span><br><span class="line">line-110 日志内容</span><br><span class="line">line-111 日志内容</span><br><span class="line">line-112 日志内容</span><br><span class="line">line-113 日志内容</span><br><span class="line">line-114 日志内容</span><br><span class="line">line-115 日志内容</span><br><span class="line">line-116 日志内容</span><br><span class="line">line-117 日志内容</span><br><span class="line">line-118 日志内容</span><br><span class="line">line-119 日志内容</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>字段1</th>
+<th>字段2</th>
+<th>字段3</th>
+<th>字段4</th>
+<th>字段5</th>
+<th>字段6</th>
+<th>字段7</th>
+<th>字段8</th>
+<th>字段9</th>
+<th>字段10</th>
+<th>字段11</th>
+<th>字段12</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+<td>较长的表格内容</td>
+</tr>
+</tbody></table>
+</div><section class="series-nav" aria-label="专题阅读顺序"><div class="flex between"><h2><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 6-10 6L2 8Zm-10 11 10 6 10-6M2 18l10 6 10-6"/></svg><a href="/series/network/index.html">网络排障</a></h2><span class="muted small">3 / 3</span></div><ol><li><a href="/posts/dns/">DNS 解析异常检查笔记</a></li><li><a href="/posts/vlan/">VLAN 与 Trunk 连通性核对</a></li><li><a href="/posts/tcp/" aria-current="page">定位 TCP 重传：从现象到验证</a></li></ol><nav class="post-links"><a href="/posts/vlan/">专题上一篇：VLAN 与 Trunk 连通性核对</a></nav></section>
+<div class="endnote flex">更新于 2026-12-02<button class="text-btn js-only" style="margin-left:auto" id="share-link"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>复制链接</button></div><nav class="post-links"><a href="/posts/docker/">下一篇：Docker 磁盘占用排查与清理</a></nav></article><aside class="related"><h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg>相关内容</h3><a href="/posts/git/"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/></svg>Git 提交整理与变更追溯</b><p>从环境、现象到验证，保留可以复用的工程经验。</p></a><a href="/posts/dns/"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/></svg>DNS 解析异常检查笔记</b><p>从环境、现象到验证，保留可以复用的工程经验。</p></a><a href="/posts/docker/"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/></svg>Docker 磁盘占用排查与清理</b><p>从环境、现象到验证，保留可以复用的工程经验。</p></a></aside></div>
+
+</main><footer><div class="wrap footer-inner"><div class="flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 5 6-5 6m8 0h6"/></svg><span>dosbat · 把经验留下，让知识可查。</span></div><div><a href="/about/">关于本站</a><a href="/docs/">文档索引</a><span class="mono">© 2026 dosbat</span></div></div></footer>
+<aside class="floating glass js-only" aria-label="页面工具"><button class="icon-btn tip mobile-toc" id="toc-button" aria-label="打开文章目录"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></svg></i></button><button class="icon-btn tip" id="top-button" aria-label="返回顶部"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></i></button><span class="progress" id="progress">0%</span><button class="icon-btn tip" id="bottom-button" aria-label="滚动到底部"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i></button><button class="icon-btn tip" data-search aria-label="搜索知识库"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></i></button></aside>
+<dialog id="search-dialog" class="grep-dialog" aria-labelledby="grep-title"><div class="grep-heading"><div><h2 id="grep-title">搜索</h2><span class="grep-caption mono">GREP / KNOWLEDGE BASE</span></div><button class="icon-btn" id="search-close" aria-label="关闭搜索"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></i></button></div><div class="grep-input-wrap"><span class="grep-prompt mono" aria-hidden="true">$ grep</span><input id="query" type="search" placeholder="搜索标题、关键词、标签…" aria-label="输入搜索关键词" autocomplete="off" spellcheck="false"></div><div class="grep-divider" aria-hidden="true"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></i><span></span></div><div class="search-status" id="search-status" role="status" aria-live="polite"></div><div class="results" id="results"></div><div class="search-footer"><span><span class="mono">↑ ↓</span> 选择结果　<span class="mono">Enter</span> 打开</span><span><span class="mono">Esc</span> 关闭</span></div></dialog>
+<dialog id="toc-dialog" aria-label="文章目录"><div class="search-line"><strong>本文目录</strong><button style="margin-left:auto" class="icon-btn" id="toc-close" aria-label="关闭目录"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></i></button></div><div id="toc-links" class="results"></div></dialog><div class="toast" role="status" id="toast"></div>
+</body></html>

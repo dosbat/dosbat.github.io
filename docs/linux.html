@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linux 服务器基线配置清单 · dosbat 工程笔记</title>
+<meta name="description" content="长期维护与反复查阅的工程文档。">
+<link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/dosbat.css">
+<script>document.documentElement.classList.add('js');</script>
+<script defer src="/js/search-index.js"></script>
+<script defer src="/js/dosbat.js"></script>
+<meta name="generator" content="Hexo 7.3.0"></head><body data-search-enabled="true" data-search-version="51f5c0ccaa1a954aedb7" data-search-timeout="10000" data-search-limit="50" data-search-cache="true" data-search-cache-hours="24" data-search-cache-max="2000000" data-search-url="/search.json"><a class="skip" href="#main">跳到正文</a><header class="top glass">
+  <div class="wrap bar">
+    <a class="brand flex" href="/" aria-label="dosbat 首页"><span><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 5 6-5 6m8 0h6"/></svg></b>dosbat<span class="brand-dot">.</span></span></a>
+    <nav class="nav" aria-label="主导航">
+      
+        <a href="/articles/">文章</a>
+        
+          <details id="category-menu"><summary class="flex">分类 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="drop glass" id="category-options">
+              <a class="nav-link" href="/categories/%E5%BC%80%E5%8F%91/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5-6 7 6 7m8-14 6 7-6 7m-3-17-2 20"/></svg>开发<span class="mono muted small" style="margin-left:auto">2</span></a><a class="nav-link" href="/categories/%E7%BD%91%E7%BB%9C/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg>网络<span class="mono muted small" style="margin-left:auto">3</span></a><a class="nav-link" href="/categories/%E8%BF%90%E7%BB%B4/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.1m0 11h.1M16 6.5h2m-2 11h2"/></svg>运维<span class="mono muted small" style="margin-left:auto">4</span></a><a class="nav-link" href="/categories/%E7%94%B5%E6%B0%94/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 2-10 12h7l-1 8 10-12h-7Z"/></svg>电气<span class="mono muted small" style="margin-left:auto">1</span></a>
+              <a class="nav-link" href="/categories/">全部分类</a>
+            </div>
+          </details>
+        
+      
+        <a href="/docs/">文档</a>
+        
+      
+        <a href="/series/">专题</a>
+        
+      
+        <a href="/archives/">归档</a>
+        
+      
+        <a href="/about/">关于</a>
+        
+      
+    </nav>
+    <div class="tools">
+      <button class="search-trigger js-only" data-search aria-label="搜索文章与文档"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>搜索文章、文档…</span><kbd>Ctrl K</kbd></button>
+      <button class="icon-btn js-only" id="theme-toggle" aria-label="切换深色模式"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13A8 8 0 0 1 11 4 8 8 0 1 0 20 13Z"/></svg></button>
+      <button class="icon-btn mobile-only js-only" id="menu-toggle" aria-label="打开导航" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+  <div class="drop glass mobile-menu" id="mobile-menu" hidden>
+    <a class="result" href="/articles/">文章</a><a class="result" href="/docs/">文档</a><a class="result" href="/series/">专题</a><a class="result" href="/archives/">归档</a><a class="result" href="/about/">关于</a>
+    <a class="result" href="/categories/">分类</a>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1"><div class="crumb"><a href="/" aria-label="首页"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v12h14V9M9 21v-8h6v8"/></svg></a><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span>文档</span></div><div class="reading"><aside class="toc"><h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></svg>本文目录</h3><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%82%E7%94%A8%E8%8C%83%E5%9B%B4"><span class="toc-text">适用范围</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%93%8D%E4%BD%9C%E6%B8%85%E5%8D%95"><span class="toc-text">操作清单</span></a></li></ol></aside><article class="paper"><p class="eyebrow">DOSBAT / DOCS</p><h1>Linux 服务器基线配置清单</h1><div class="row-meta"><span class="flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6V4h7l2 3h9v13H3V6Z"/></svg>运维</span><span class="flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg><time datetime="2026-12-02T11:46:01.086Z">2026-12-02</time></span><span class="flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>1 分钟阅读</span></div>
+<p class="lead">长期维护与反复查阅的工程文档。</p><div class="prose" data-prose><h2 id="适用范围"><a href="#适用范围" class="headerlink" title="适用范围"></a>适用范围</h2><p>说明适用环境与前置条件。</p>
+<h2 id="操作清单"><a href="#操作清单" class="headerlink" title="操作清单"></a>操作清单</h2><ul>
+<li>保留现场记录。</li>
+<li>完成检查与验证。</li>
+</ul>
+</div>
+<div class="endnote flex">更新于 2026-12-02<button class="text-btn js-only" style="margin-left:auto" id="share-link"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>复制链接</button></div><nav class="post-links"></nav></article><aside class="related"><h3>文档导航</h3><ul class="doc-tree"><li><a class="is-current" href="/docs/linux.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/></svg><span>Linux 服务器基线配置清单</span></a><ul class="doc-tree"><li><a class="" href="/docs/handover.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/></svg><span>值班交接手册</span></a></li></ul>
+</li><li><a class="" href="/docs/electric.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/></svg><span>二次回路编号规范</span></a></li></ul>
+<h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg>相关内容</h3><a href="/docs/electric.html"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/></svg>二次回路编号规范</b><p>长期维护与反复查阅的工程文档。</p></a><a href="/docs/handover.html"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/></svg>值班交接手册</b><p>长期维护与反复查阅的工程文档。</p></a></aside></div>
+
+</main><footer><div class="wrap footer-inner"><div class="flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 5 6-5 6m8 0h6"/></svg><span>dosbat · 把经验留下，让知识可查。</span></div><div><a href="/about/">关于本站</a><a href="/docs/">文档索引</a><span class="mono">© 2026 dosbat</span></div></div></footer>
+<aside class="floating glass js-only" aria-label="页面工具"><button class="icon-btn tip mobile-toc" id="toc-button" aria-label="打开文章目录"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></svg></i></button><button class="icon-btn tip" id="top-button" aria-label="返回顶部"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></i></button><span class="progress" id="progress">0%</span><button class="icon-btn tip" id="bottom-button" aria-label="滚动到底部"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i></button><button class="icon-btn tip" data-search aria-label="搜索知识库"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></i></button></aside>
+<dialog id="search-dialog" class="grep-dialog" aria-labelledby="grep-title"><div class="grep-heading"><div><h2 id="grep-title">搜索</h2><span class="grep-caption mono">GREP / KNOWLEDGE BASE</span></div><button class="icon-btn" id="search-close" aria-label="关闭搜索"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></i></button></div><div class="grep-input-wrap"><span class="grep-prompt mono" aria-hidden="true">$ grep</span><input id="query" type="search" placeholder="搜索标题、关键词、标签…" aria-label="输入搜索关键词" autocomplete="off" spellcheck="false"></div><div class="grep-divider" aria-hidden="true"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></i><span></span></div><div class="search-status" id="search-status" role="status" aria-live="polite"></div><div class="results" id="results"></div><div class="search-footer"><span><span class="mono">↑ ↓</span> 选择结果　<span class="mono">Enter</span> 打开</span><span><span class="mono">Esc</span> 关闭</span></div></dialog>
+<dialog id="toc-dialog" aria-label="文章目录"><div class="search-line"><strong>本文目录</strong><button style="margin-left:auto" class="icon-btn" id="toc-close" aria-label="关闭目录"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></i></button></div><div id="toc-links" class="results"></div></dialog><div class="toast" role="status" id="toast"></div>
+</body></html>
